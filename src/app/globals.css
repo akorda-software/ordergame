@@ -2,226 +2,212 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ---------- design tokens (space separated RGB so Tailwind can apply alpha) ---------- */
 :root {
-  /* Paleta principal más moderna */
-  --foreground-rgb: 30, 41, 59;
-  --background-start-rgb: 241, 245, 249;
-  --background-end-rgb: 226, 232, 240;
-  --box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.12), 0 4px 6px -1px rgba(0, 0, 0, 0.08);
-  --card-bg: 255, 255, 255;
-  --button-bg: 79, 70, 229;
-  --button-hover: 99, 102, 241;
-  --border-color: 226, 232, 240;
-  --accent-color: 124, 58, 237;
-  --success-color: 16, 185, 129;
-  --error-color: 239, 68, 68;
+  --bg: 245 243 255;
+  --fg: 28 24 60;
+  --muted: 108 104 146;
+  --line: 40 30 110;
+  --accent: 124 58 237;
+  --accent2: 219 39 119;
+  --ok: 22 163 74;
+  --bad: 225 29 72;
+  --warn: 217 119 6;
+  --glass: 255 255 255 / 0.72;
+  --glass-strong: 255 255 255 / 0.9;
+  --blob-opacity: 0.55;
+  color-scheme: light;
 }
 
 .dark {
-  --foreground-rgb: 226, 232, 240;
-  --background-start-rgb: 15, 23, 42;
-  --background-end-rgb: 30, 41, 59;
-  --box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.3), 0 4px 6px -1px rgba(0, 0, 0, 0.2);
-  --card-bg: 30, 41, 59;
-  --button-bg: 79, 70, 229;
-  --button-hover: 99, 102, 241;
-  --border-color: 51, 65, 85;
-  --accent-color: 139, 92, 246;
-  --success-color: 16, 185, 129;
-  --error-color: 239, 68, 68;
+  --bg: 8 7 22;
+  --fg: 238 240 255;
+  --muted: 152 158 198;
+  --line: 255 255 255;
+  --accent: 167 139 250;
+  --accent2: 244 114 182;
+  --ok: 74 222 128;
+  --bad: 251 113 133;
+  --warn: 251 191 36;
+  --glass: 255 255 255 / 0.05;
+  --glass-strong: 22 20 48 / 0.92;
+  --blob-opacity: 0.5;
+  color-scheme: dark;
 }
 
-* {
-  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+html {
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
 }
 
 body {
-  color: rgb(var(--foreground-rgb));
-  background: linear-gradient(
-      to bottom,
-      transparent,
-      rgb(var(--background-end-rgb))
-    )
-    rgb(var(--background-start-rgb));
-  min-height: 100vh;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  @apply bg-bg text-fg font-sans antialiased;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  transition: background-color 0.35s ease, color 0.35s ease;
 }
 
-.theme-toggle {
-  @apply fixed top-4 right-4 z-50 flex items-center justify-center w-10 h-10 rounded-full shadow-md;
-  background-color: rgba(var(--card-bg), 0.9);
-  color: rgb(var(--foreground-rgb));
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(var(--border-color), 0.2);
+::selection {
+  background: rgb(var(--accent) / 0.35);
 }
 
-.game-container {
-  @apply max-w-4xl mx-auto p-6 rounded-2xl;
-  background-color: rgba(var(--card-bg), 0.95);
-  box-shadow: var(--box-shadow);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(var(--border-color), 0.2);
-  margin-top: 1rem;
-  margin-bottom: 2rem;
+:focus-visible:not([tabindex='-1']) {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: 3px;
+  border-radius: 12px;
 }
 
-.game-title {
-  @apply text-4xl font-extrabold text-center mb-6;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  background: linear-gradient(to right, rgb(var(--accent-color)), rgb(var(--button-bg)));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  letter-spacing: -0.025em;
+@layer components {
+  /* frosted panel used for rows, cards and modals */
+  .glass {
+    /* no backdrop-filter here: it is re-computed every frame over the animated background and is
+       far too expensive for something repeated on every row and button. Only dialogs blur. */
+    background: rgb(var(--glass));
+    border: 1px solid rgb(var(--line) / 0.1);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 12px 32px -16px rgb(0 0 0 / 0.35);
+  }
+
+  .glass-strong {
+    background: rgb(var(--glass-strong));
+    border: 1px solid rgb(var(--line) / 0.14);
+  }
+
+  .text-gradient {
+    background: linear-gradient(100deg, rgb(var(--accent)), rgb(var(--accent2)) 55%, #fbbf24);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .btn {
+    @apply relative inline-flex select-none items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-2xl px-6 py-3 font-display text-base font-semibold tracking-wide;
+    @apply transition-[transform,box-shadow,opacity,background-color] duration-200;
+    @apply disabled:cursor-not-allowed disabled:opacity-45;
+  }
+
+  .btn:not(:disabled):active {
+    transform: translateY(1px) scale(0.97);
+  }
+
+  .btn-primary {
+    @apply text-white;
+    background: linear-gradient(135deg, #7c3aed 0%, #c026d3 55%, #ec4899 100%);
+    box-shadow: 0 10px 28px -8px rgb(168 85 247 / 0.7), 0 1px 0 rgb(255 255 255 / 0.35) inset;
+  }
+
+  .btn-primary:not(:disabled):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 36px -8px rgb(192 38 211 / 0.75), 0 1px 0 rgb(255 255 255 / 0.4) inset;
+  }
+
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 40%;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.35), transparent);
+    transform: translateX(-120%) skewX(-20deg);
+    pointer-events: none;
+  }
+
+  .btn-primary:not(:disabled):hover::after {
+    animation: shine 0.9s ease-out;
+  }
+
+  .btn-ghost {
+    @apply glass text-fg hover:bg-fg/10;
+  }
+
+  .btn-success {
+    @apply text-white;
+    background: linear-gradient(135deg, #059669, #10b981 60%, #34d399);
+    box-shadow: 0 10px 28px -8px rgb(16 185 129 / 0.65), 0 1px 0 rgb(255 255 255 / 0.35) inset;
+  }
+
+  .icon-btn {
+    @apply glass relative inline-flex h-8 w-8 items-center min-[400px]:h-9 min-[400px]:w-9 sm:h-10 sm:w-10 justify-center rounded-full text-fg/80;
+    @apply transition-[transform,background-color,color] duration-200 hover:bg-fg/10 hover:text-fg active:scale-90;
+  }
+
+  .field {
+    @apply w-full rounded-xl border bg-fg/[0.04] px-4 py-3 text-base text-fg placeholder:text-muted/70;
+    @apply border-line/15 outline-none transition-[border-color,box-shadow,background-color] duration-200;
+    @apply focus:border-accent focus:bg-fg/[0.07] focus:shadow-[0_0_0_4px_rgb(var(--accent)/0.18)];
+  }
+
+  .kbd {
+    @apply inline-flex min-w-[1.6rem] items-center justify-center rounded-md border border-line/20 bg-fg/5 px-1.5 py-0.5 font-mono text-xs;
+  }
 }
 
-.game-button {
-  @apply py-3 px-8 rounded-xl font-semibold transition-all duration-300 ease-in-out text-white;
-  background-color: rgb(var(--button-bg));
-  box-shadow: var(--box-shadow), 0 0 0 rgba(var(--button-bg), 0.5);
+/* ---------- game board ---------- */
+.board {
+  --gem: clamp(2.2rem, min(12.6vw, 5.4vh), 3.5rem);
+  --gap: clamp(0.4rem, 1.8vw, 0.7rem);
+}
+
+.slot-empty {
+  width: var(--gem);
+  height: var(--gem);
+  border-radius: 28%;
+  border: 2px dashed rgb(var(--line) / 0.16);
+  background: rgb(var(--fg) / 0.025);
+}
+
+.row-active {
+  box-shadow:
+    0 0 0 1.5px rgb(var(--accent) / 0.75),
+    0 0 32px -4px rgb(var(--accent) / 0.45),
+    0 1px 0 rgb(255 255 255 / 0.08) inset;
+}
+
+.row-won {
+  box-shadow: 0 0 0 1.5px rgb(var(--ok) / 0.8), 0 0 40px -4px rgb(var(--ok) / 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- gems ---------- */
+.gem {
   position: relative;
-  overflow: hidden;
+  display: block;
+  flex: none;
+  width: var(--gem, 3rem);
+  height: var(--gem, 3rem);
+  border-radius: 28%;
+  background: radial-gradient(130% 130% at 28% 10%, var(--g-light) 0%, var(--g-base) 42%, var(--g-dark) 100%);
+  box-shadow:
+    inset 0 2px 1px rgb(255 255 255 / 0.65),
+    inset 0 -6px 10px rgb(0 0 0 / 0.28),
+    inset 0 0 0 1px rgb(255 255 255 / 0.14),
+    0 10px 18px -8px rgb(var(--g-glow) / 0.75),
+    0 2px 5px rgb(0 0 0 / 0.28);
 }
 
-.game-button:hover {
-  @apply transform scale-105;
-  background-color: rgb(var(--button-hover));
-  box-shadow: var(--box-shadow), 0 0 20px rgba(var(--button-bg), 0.3);
-}
-
-.game-button:active {
-  @apply transform scale-95;
-}
-
-.game-button::after {
+/* glossy highlight */
+.gem::before {
   content: '';
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0));
-  opacity: 0;
-  transition: opacity 0.3s ease;
+  inset: 5% 11% 54% 11%;
+  border-radius: 45% 45% 55% 55% / 70% 70% 30% 30%;
+  background: linear-gradient(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0));
+  pointer-events: none;
 }
 
-.game-button:hover::after {
-  opacity: 1;
-}
-
-.color-box {
-  @apply rounded-xl cursor-grab active:cursor-grabbing;
-  aspect-ratio: 1/1;
-  width: 100%;
-  max-width: 60px;
-  margin: 0 auto;
-  box-shadow: var(--box-shadow);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.color-box:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 15px -2px rgba(0, 0, 0, 0.15), 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-}
-
-.history-item {
-  @apply p-2 rounded-xl mb-2;
-  background-color: rgba(var(--card-bg), 0.7);
-  border: 1px solid rgba(var(--border-color), 0.2);
-  box-shadow: 0 2px 6px -1px rgba(0, 0, 0, 0.05);
-  transition: transform 0.2s ease;
-}
-
-.history-item:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px -1px rgba(0, 0, 0, 0.1);
-}
-
-.match-count {
-  @apply ml-3 flex items-center justify-center w-10 h-10 rounded-full font-bold text-white;
-  background: linear-gradient(to bottom right, rgb(var(--accent-color)), rgb(var(--button-bg)));
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-}
-
-.stats-container {
-  @apply flex justify-between items-center mb-6 p-4 rounded-xl;
-  background-color: rgba(var(--card-bg), 0.7);
-  border: 1px solid rgba(var(--border-color), 0.2);
-}
-
-.stat-item {
-  @apply flex flex-col items-center;
-}
-
-.stat-value {
-  @apply text-2xl font-bold;
-  color: rgb(var(--accent-color));
-}
-
-.stat-label {
-  @apply text-sm opacity-80;
-}
-
-.win-message {
-  @apply text-center p-6 rounded-xl mb-6;
-  background-color: rgba(var(--success-color), 0.15);
-  border: 1px solid rgba(var(--success-color), 0.3);
-  box-shadow: 0 4px 12px -2px rgba(var(--success-color), 0.15);
-}
-
-.lose-message {
-  @apply text-center p-6 rounded-xl mb-6;
-  background-color: rgba(var(--error-color), 0.15);
-  border: 1px solid rgba(var(--error-color), 0.3);
-  box-shadow: 0 4px 12px -2px rgba(var(--error-color), 0.15);
-}
-
-/* Responsive design */
-@media (max-width: 768px) {
-  .game-container {
-    @apply p-4 mx-3 rounded-xl;
-    margin-top: 0.5rem;
-  }
-  
-  .game-title {
-    @apply text-3xl mb-4;
-  }
-  
-  .color-box {
-    max-width: 45px;
-  }
-  
-  .history-item {
-    @apply p-2 mb-2;
-  }
-  
-  .match-count {
-    @apply w-8 h-8 ml-2;
-  }
-  
-  .stats-container {
-    @apply p-3 mb-4;
-  }
-  
-  .stat-value {
-    @apply text-xl;
-  }
-  
-  .stat-label {
-    @apply text-xs;
-  }
-}
-
-@media (max-width: 480px) {
-  .game-title {
-    @apply text-2xl;
-  }
-  
-  .color-box {
-    @apply w-10 h-10;
-  }
-  
-  .game-button {
-    @apply py-2 px-6;
-  }
+.gem > svg {
+  position: absolute;
+  inset: 24%;
+  width: 52%;
+  height: 52%;
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.4));
+  pointer-events: none;
 }

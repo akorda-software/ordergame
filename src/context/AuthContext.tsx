@@ -8,7 +8,7 @@ interface AuthContextProps {
   user: User | null;
   session: Session | null;
   loading: boolean;
-  signUp: (email: string, password: string, name?: string) => Promise<{ error: any } | undefined>;
+  signUp: (email: string, password: string, name?: string) => Promise<{ error: any; needsConfirmation?: boolean } | undefined>;
   signIn: (email: string, password: string) => Promise<{ error: any } | undefined>;
   signInWithProvider: (provider: 'google' | 'facebook') => Promise<void>;
   signOut: () => Promise<void>;
@@ -45,7 +45,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       password,
       options: name ? { data: { name } } : undefined,
     });
-    console.log('Supabase signUp response:', { data, error });
     if (!error && name) {
       try {
         await supabase.auth.updateUser({ data: { full_name: name } });
@@ -54,7 +53,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
     }
     setLoading(false);
-    return { error };
+    // with email confirmation enabled Supabase creates the user but returns no session yet
+    return { error, needsConfirmation: !error && !data.session };
   };
 
   const signIn = async (email: string, password: string) => {

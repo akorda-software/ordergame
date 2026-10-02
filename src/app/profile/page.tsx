@@ -1,9 +1,14 @@
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { FiAlertCircle, FiCheckCircle, FiLock, FiLogOut } from 'react-icons/fi';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
-import { useRouter } from 'next/navigation';
+import { emptyStats, loadStats, type Stats } from '@/lib/stats';
+import { AuthShell } from '@/components/AuthShell';
+import { StatsPanel } from '@/components/StatsPanel';
 
 export default function ProfilePage() {
   const { user, signOut, loading } = useAuth();
@@ -12,13 +17,26 @@ export default function ProfilePage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [changing, setChanging] = useState(false);
+  const [stats, setStats] = useState<Stats>(emptyStats);
   const router = useRouter();
 
-  if (loading) return <div className="text-center mt-10">Cargando...</div>;
-  if (!user) {
-    router.replace('/login');
-    return null;
+  useEffect(() => {
+    if (!loading && !user) router.replace('/login');
+  }, [loading, user, router]);
+
+  useEffect(() => setStats(loadStats()), []);
+
+  if (loading || !user) {
+    return (
+      <AuthShell>
+        <div className="flex justify-center py-6">
+          <span className="h-7 w-7 animate-spin rounded-full border-2 border-accent/30 border-t-accent" />
+        </div>
+      </AuthShell>
+    );
   }
+
+  const displayName = (user.user_metadata?.name || user.user_metadata?.full_name || user.email?.split('@')[0] || 'Jugador') as string;
 
   const handleSignOut = async () => {
     await signOut();
@@ -53,47 +71,53 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-100 via-slate-100 to-white dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-xl shadow-lg p-8 flex flex-col gap-6">
-        <h2 className="text-2xl font-bold text-center mb-2">Perfil de usuario</h2>
-        <div className="text-center text-slate-700 dark:text-slate-200">
-          <span className="font-semibold">Correo:</span> {user.email}
+    <AuthShell wide>
+      <div className="flex flex-col items-center text-center">
+        <div className="grid h-20 w-20 place-items-center rounded-full bg-gradient-to-br from-violet-600 to-fuchsia-500 font-display text-4xl font-bold text-white shadow-[0_14px_34px_-8px_rgb(168_85_247/0.75)]">
+          {displayName.charAt(0).toUpperCase()}
         </div>
-        <button
-          onClick={handleSignOut}
-          className="w-full py-2 rounded-lg bg-red-500 text-white font-semibold hover:bg-red-600 transition-all mb-2"
-        >
-          Cerrar sesión
-        </button>
-        <form onSubmit={handleChangePassword} className="flex flex-col gap-4 mt-4">
-          <h3 className="text-lg font-semibold text-center">Cambiar contraseña</h3>
-          <input
-            type="password"
-            placeholder="Contraseña actual"
-            value={oldPassword}
-            onChange={e => setOldPassword(e.target.value)}
-            required
-            className="input input-bordered w-full px-4 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white"
-          />
-          <input
-            type="password"
-            placeholder="Nueva contraseña"
-            value={newPassword}
-            onChange={e => setNewPassword(e.target.value)}
-            required
-            className="input input-bordered w-full px-4 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white"
-          />
-          <button
-            type="submit"
-            disabled={changing}
-            className="w-full py-2 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700 transition-all"
-          >
-            {changing ? 'Cambiando...' : 'Cambiar contraseña'}
-          </button>
-          {error && <div className="text-red-500 text-center mt-2">{error}</div>}
-          {success && <div className="text-green-600 text-center mt-2">{success}</div>}
-        </form>
+        <h1 className="mt-4 font-display text-2xl font-bold">{displayName}</h1>
+        <p className="text-sm text-muted">{user.email}</p>
       </div>
-    </div>
+
+      <section className="mt-7 rounded-2xl bg-fg/[0.04] p-5">
+        <StatsPanel stats={stats} />
+      </section>
+
+      <form onSubmit={handleChangePassword} className="mt-7 flex flex-col gap-3.5">
+        <h2 className="font-display text-lg font-semibold">Cambiar contraseña</h2>
+        <div className="relative">
+          <FiLock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+          <input type="password" placeholder="Contraseña actual" autoComplete="current-password" value={oldPassword} onChange={e => setOldPassword(e.target.value)} required className="field pl-11" />
+        </div>
+        <div className="relative">
+          <FiLock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+          <input type="password" placeholder="Nueva contraseña" autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)} required minLength={6} className="field pl-11" />
+        </div>
+
+        <AnimatePresence>
+          {(error || success) && (
+            <motion.div
+              role="status"
+              className={`flex items-start gap-2 rounded-xl px-3.5 py-2.5 text-sm ${error ? 'bg-bad/10 text-bad' : 'bg-ok/10 text-ok'}`}
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+            >
+              {error ? <FiAlertCircle className="mt-0.5 flex-none" /> : <FiCheckCircle className="mt-0.5 flex-none" />}
+              {error ?? success}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <button type="submit" disabled={changing} className="btn btn-primary w-full">
+          {changing ? 'Cambiando…' : 'Cambiar contraseña'}
+        </button>
+      </form>
+
+      <button onClick={handleSignOut} className="btn btn-ghost mt-3 w-full text-bad">
+        <FiLogOut /> Cerrar sesión
+      </button>
+    </AuthShell>
   );
-} 
+}
